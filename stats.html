@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistiques Acheteurs</title>
+    <!-- Chargement de Chart.js pour un superbe camembert -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Police Google Fonts pour le côté épuré -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-color: #f7f9fa;
+            --card-bg: #ffffff;
+            --text-main: #4a5568;
+            --border-radius: 16px;
+            
+            /* Couleurs Pastelles pour les Boutons */
+            --color-rs: #ffd6e0;
+            --color-bao: #ffefd5;
+            --color-web: #c1f0e6;
+            --color-lbc: #decbf7;
+            --color-eleveurs: #d6e4ff;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .app-container {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: var(--border-radius);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03);
+            width: 100%;
+            max-width: 500px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 500;
+            margin-bottom: 25px;
+            letter-spacing: -0.5px;
+        }
+
+        .chart-container {
+            position: relative;
+            margin: 0 auto 30px auto;
+            height: 280px;
+            width: 280px;
+        }
+
+        .buttons-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .btn {
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 0.95rem;
+            font-family: 'Inter', sans-serif;
+            cursor: pointer;
+            transition: transform 0.2s, filter 0.2s;
+            font-weight: 500;
+            color: #333333;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn:hover {
+            filter: brightness(0.96);
+        }
+
+        /* Styles spécifiques aux boutons */
+        .btn-rs { background-color: var(--color-rs); }
+        .btn-bao { background-color: var(--color-bao); }
+        .btn-web { background-color: var(--color-web); }
+        .btn-lbc { background-color: var(--color-lbc); }
+        .btn-eleveurs { background-color: var(--color-eleveurs); }
+
+        /* Sous-menu pour les Réseaux Sociaux */
+        .submenu {
+            display: none;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: -4px;
+            padding: 10px;
+            background: #fafafa;
+            border-radius: 12px;
+            border: 1px dashed #e0e0e0;
+        }
+
+        .submenu .btn-sub {
+            padding: 10px;
+            font-size: 0.85rem;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .submenu .btn-sub:hover {
+            background: #f1f5f9;
+        }
+
+        .reset-btn {
+            margin-top: 25px;
+            background: none;
+            border: none;
+            color: #a0aec0;
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <h1>Origine de nos acheteurs</h1>
+        
+        <!-- Zone du graphique Camembert -->
+        <div class="chart-container">
+            <canvas id="buyersChart"></canvas>
+        </div>
+
+        <!-- Zone des boutons -->
+        <div class="buttons-grid">
+            <!-- Bouton RS qui ouvre le sous-menu -->
+            <button class="btn btn-rs" onclick="toggleRSMenu()">📱 Réseaux Sociaux...</button>
+            
+            <!-- Sous-menu RS -->
+            <div id="rsSubmenu" class="submenu">
+                <button class="btn-sub" onclick="addData('Instagram')">Instagram</button>
+                <button class="btn-sub" onclick="addData('Facebook')">Facebook</button>
+                <button class="btn-sub" onclick="addData('TikTok')">TikTok</button>
+                <button class="btn-sub" onclick="addData('YouTube')">YouTube</button>
+            </div>
+
+            <button class="btn btn-bao" onclick="addData('Bouche à oreille')">🗣️ Bouche à oreille</button>
+            <button class="btn btn-web" onclick="addData('Site Internet')">🌐 Notre site internet</button>
+            <button class="btn btn-lbc" onclick="addData('Leboncoin')">🧡 Leboncoin</button>
+            <button class="btn btn-eleveurs" onclick="addData('Éleveurs Online')">🐾 Éleveurs Online</button>
+        </div>
+
+        <button class="reset-btn" onclick="resetData()">Réinitialiser les stats</button>
+    </div>
+
+    <script>
+        // Données initiales (sauvegardées automatiquement dans le navigateur)
+        let stats = JSON.parse(localStorage.getItem('buyerStats')) || {
+            'Instagram': 0, 'Facebook': 0, 'TikTok': 0, 'YouTube': 0,
+            'Bouche à oreille': 0, 'Site Internet': 0, 'Leboncoin': 0, 'Éleveurs Online': 0
+        };
+
+        // Couleurs pastelles correspondantes pour le graphique
+        const pastelColors = {
+            'Instagram': '#ffb3c6', 'Facebook': '#ffc2d1', 'TikTok': '#ffe5ec', 'YouTube': '#fb6f92', // Dégradés de rose/rouge pastel
+            'Bouche à oreille': '#ffefd5',
+            'Site Internet': '#c1f0e6',
+            'Leboncoin': '#decbf7',
+            'Éleveurs Online': '#d6e4ff'
+        };
+
+        // Initialisation du graphique Chart.js
+        const ctx = document.getElementById('buyersChart').getContext('2d');
+        let buyersChart = new Chart(ctx, {
+            type: 'pie',
+            data: {
+                labels: Object.keys(stats),
+                datasets: [{
+                    data: Object.values(stats),
+                    backgroundColor: Object.keys(stats).map(key => pastelColors[key]),
+                    borderWidth: 2,
+                    borderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'bottom',
+                        labels: {
+                            boxWidth: 12,
+                            font: { family: 'Inter', size: 11 },
+                            padding: 15
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                let value = context.raw;
+                                let percentage = total > 0 ? Math.round((value / total) * 180) / 1.8 : 0; // Calcul pourcentage propre
+                                return ` ${context.label}: ${value} (${percentage.toFixed(1)}%)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Fonction pour afficher/masquer les réseaux sociaux
+        function toggleRSMenu() {
+            const submenu = document.getElementById('rsSubmenu');
+            submenu.style.display = submenu.style.display === 'grid' ? 'none' : 'grid';
+        }
+
+        // Fonction pour ajouter un acheteur
+        function addData(source) {
+            stats[source]++;
+            localStorage.setItem('buyerStats', JSON.stringify(stats)); // Sauvegarde locale
+            
+            // Mettre à jour le graphique
+            buyersChart.data.datasets[0].data = Object.values(stats);
+            buyersChart.update();
+        }
+
+        // Fonction pour remettre à zéro
+        function resetData() {
+            if(confirm("Voulez-vous vraiment réinitialiser toutes les statistiques ?")) {
+                for (let key in stats) stats[key] = 0;
+                localStorage.setItem('buyerStats', JSON.stringify(stats));
+                buyersChart.data.datasets[0].data = Object.values(stats);
+                buyersChart.update();
+            }
+        }
+    </script>
+</body>
+</html>
